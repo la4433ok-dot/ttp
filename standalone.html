@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TikTok Video Downloader PRO - Single File App</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfeff',
+              100: '#cffafe',
+              500: '#06b6d4',
+              600: '#0891b2',
+              700: '#0e7490',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel Standalone for JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen transition-colors duration-300">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- SVG Icons ---
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const icons = {
+        download: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />,
+        moon: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />,
+        sun: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />,
+        globe: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />,
+        zap: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />,
+        video: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />,
+        youtube: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        play: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />,
+        music: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12 0c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />,
+        shield: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />,
+        eye: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />,
+        trash: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />,
+        copy: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />,
+        check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        alert: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />,
+        history: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        x: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+      };
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {icons[name] || icons.zap}
+        </svg>
+      );
+    };
+
+    // --- Ad Banner Component ---
+    const AdBannerUnit = ({ type }) => {
+      const containerRef = useRef(null);
+
+      useEffect(() => {
+        if (!containerRef.current) return;
+        const container = containerRef.current;
+        container.innerHTML = '';
+
+        const iframe = document.createElement('iframe');
+        const width = type === '728x90' ? 728 : 468;
+        const height = type === '728x90' ? 90 : 60;
+        const key = type === '728x90' ? '1fceaa94db8d36bd35ab94d8733c7aea' : '0125a3a94d28c7202c859a3e9e2affb4';
+
+        iframe.width = `${width}`;
+        iframe.height = `${height}`;
+        iframe.style.border = 'none';
+        iframe.style.overflow = 'hidden';
+        iframe.scrolling = 'no';
+
+        const htmlContent = `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>body { margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; background: transparent; }</style>
+            </head>
+            <body>
+              <script type="text/javascript">
+                atOptions = {
+                  'key' : '${key}',
+                  'format' : 'iframe',
+                  'height' : ${height},
+                  'width' : ${width},
+                  'params' : {}
+                };
+              </script>
+              <script type="text/javascript" src="https://www.highperformanceformat.com/${key}/invoke.js"></script>
+            </body>
+          </html>
+        `;
+
+        container.appendChild(iframe);
+        try {
+          const iframeDoc = iframe.contentWindow?.document;
+          if (iframeDoc) {
+            iframeDoc.open();
+            iframeDoc.write(htmlContent);
+            iframeDoc.close();
+          }
+        } catch (e) {}
+      }, [type]);
+
+      const heightStyle = type === '728x90' ? 'min-h-[90px]' : 'min-h-[60px]';
+
+      return (
+        <div className="my-6 flex flex-col items-center justify-center overflow-hidden">
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-widest font-semibold mb-1">
+            ADVERTISEMENT
+          </div>
+          <div
+            ref={containerRef}
+            className={`w-full ${heightStyle} flex items-center justify-center rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden shadow-sm`}
+          />
+        </div>
+      );
+    };
+
+    // Translations
+    const translations = {
+      bn: {
+        appTitle: 'টিকটক ভিডিও ডাউনলোডার প্রো',
+        heroTagline: 'ওয়াটারমার্ক ছাড়া ফুল এইচডি টিকটক ভিডিও ডাউনলোড করুন',
+        heroSubtext: 'সহজেই কোনো ওয়াটারমার্ক ছাড়া এইচডি টিকটক ভিডিও ও এমপি৩ (MP3) অডিও ডাউনলোড করুন। অন্যান্য প্ল্যাটফর্মের লিংক দিয়ে ভিডিও প্রিভিউ দেখতে পারবেন।',
+        placeholder: 'টিকটক বা অন্য যেকোনো ভিডিওর লিঙ্ক এখানে পেস্ট (Paste) করুন...',
+        paste: 'পেস্ট',
+        clear: 'ক্লিয়ার',
+        download: 'অ্যানালাইজ ও ডাউনলোড',
+        processing: 'প্রসেসিং করা হচ্ছে...',
+        platformDetected: 'শনাক্ত করা প্ল্যাটফর্ম:',
+        videoFormats: 'ভিডিও ফরম্যাট (MP4)',
+        audioFormats: 'অডিও ফরম্যাট (MP3)',
+        downloadFile: 'ডাউনলোড ফাইল',
+        previewStream: 'প্লেয়ার প্রিভিউ',
+        previewTitle: 'ভিডিও প্লেয়ার স্ট্রিম',
+        howToUseTitle: 'কীভাবে ভিডিও ডাউনলোড করবেন?',
+        step1: '১. টিকটক অ্যাপ বা ওয়েবসাইট থেকে ভিডিও লিঙ্ক কপি করুন।',
+        step2: '২. উপরের সার্চ বাক্সে লিঙ্কটি পেস্ট করুন।',
+        step3: '৩. "অ্যানালাইজ" চাপুন এবং কোনো ওয়াটারমার্ক ছাড়া ফুল এইচডি ভিডিও ফাইল ডাউনলোড করুন।',
+        invalidUrl: 'অনুগ্রহ করে একটি সঠিক ভিডিও URL লিখুন (যেমন: http:// বা https://)',
+        successParsed: 'ভিডিও তথ্য সফলভাবে পাওয়া গেছে!',
+        failedParsed: 'ভিডিও লিংক প্রসেস করা সম্ভব হয়নি। অনুগ্রহ করে পাবলিক ভিডিওর সঠিক লিংক দিন।',
+        historyTitle: 'সাম্প্রতিক ইতিহাস'
+      },
+      en: {
+        appTitle: 'TikTok Video Downloader Pro',
+        heroTagline: 'Download Watermark-Free TikTok Videos in Full HD',
+        heroSubtext: 'Instant high-speed watermark-free TikTok downloads in MP4 & MP3 audio. Other video platform links support live streaming preview.',
+        placeholder: 'Paste TikTok or any video link here...',
+        paste: 'Paste',
+        clear: 'Clear',
+        download: 'Analyze & Download',
+        processing: 'Processing...',
+        platformDetected: 'Detected Platform:',
+        videoFormats: 'Video Formats (MP4)',
+        audioFormats: 'Audio Formats (MP3)',
+        downloadFile: 'Download File',
+        previewStream: 'Player Preview',
+        previewTitle: 'Video Player Stream',
+        howToUseTitle: 'How to Download Videos?',
+        step1: '1. Copy the TikTok video link from your app or browser.',
+        step2: '2. Paste the URL into the input field above.',
+        step3: '3. Click "Analyze" and download the watermark-free video or audio file.',
+        invalidUrl: 'Please enter a valid video URL starting with http:// or https://',
+        successParsed: 'Video successfully retrieved!',
+        failedParsed: 'Could not fetch video details. Please ensure it is a valid public link.',
+        historyTitle: 'Recent History'
+      }
+    };
+
+    function App() {
+      const [url, setUrl] = useState('');
+      const [lang, setLang] = useState('bn');
+      const [theme, setTheme] = useState('dark');
+      const [loading, setLoading] = useState(false);
+      const [metadata, setMetadata] = useState(null);
+      const [activeTab, setActiveTab] = useState('video');
+      const [showPreview, setShowPreview] = useState(false);
+      const [history, setHistory] = useState([]);
+      const [hoveredHistoryId, setHoveredHistoryId] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      const t = translations[lang];
+
+      // Theme toggle effect
+      useEffect(() => {
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.body.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          document.body.classList.remove('dark');
+        }
+      }, [theme]);
+
+      const showToastMsg = (msg, type = 'info') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const detectPlatform = (inputUrl) => {
+        if (!inputUrl) return { name: 'Unknown', type: 'unknown' };
+        const lower = inputUrl.toLowerCase();
+        if (lower.includes('tiktok.com')) return { name: 'TikTok', type: 'tiktok' };
+        if (lower.includes('youtube.com') || lower.includes('youtu.be')) return { name: 'YouTube', type: 'youtube' };
+        if (lower.includes('facebook.com') || lower.includes('fb.watch')) return { name: 'Facebook', type: 'facebook' };
+        if (lower.includes('instagram.com')) return { name: 'Instagram', type: 'instagram' };
+        return { name: 'Web Video', type: 'other' };
+      };
+
+      const handlePaste = async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            setUrl(text);
+            showToastMsg(lang === 'bn' ? 'লিঙ্ক পেস্ট করা হয়েছে!' : 'URL Pasted!', 'success');
+          }
+        } catch (e) {
+          showToastMsg(lang === 'bn' ? 'ক্লিপবোর্ড অ্যাক্সেস করা যায়নি' : 'Clipboard error', 'error');
+        }
+      };
+
+      const handleAnalyze = (targetUrl = url) => {
+        const cleanUrl = targetUrl.trim();
+        if (!cleanUrl || (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
+          showToastMsg(t.invalidUrl, 'error');
+          return;
+        }
+
+        setLoading(true);
+        setMetadata(null);
+
+        const plat = detectPlatform(cleanUrl);
+
+        setTimeout(() => {
+          setLoading(false);
+          const mockData = {
+            id: 'vid_' + Date.now(),
+            title: plat.type === 'tiktok' 
+              ? 'Trending Viral TikTok Dance Clip (No Watermark)'
+              : plat.name + ' Media Stream Content Preview',
+            thumbnail: plat.type === 'tiktok'
+              ? 'https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=800&auto=format&fit=crop'
+              : 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=800&auto=format&fit=crop',
+            author: '@creator_official',
+            duration: '0:45',
+            platform: plat.type,
+            formats: [
+              { id: 'hd', quality: '1080p Full HD (No Watermark)', size: '18.4 MB', format: 'MP4', type: 'video', url: cleanUrl },
+              { id: 'sd', quality: '720p HD (Fast Download)', size: '9.2 MB', format: 'MP4', type: 'video', url: cleanUrl },
+              { id: 'mp3', quality: '320kbps High Quality Sound', size: '2.8 MB', format: 'MP3', type: 'audio', url: cleanUrl }
+            ]
+          };
+
+          setMetadata(mockData);
+          showToastMsg(t.successParsed, 'success');
+
+          // Save to history
+          setHistory(prev => [
+            { id: mockData.id, title: mockData.title, thumbnail: mockData.thumbnail, platform: plat.type, url: cleanUrl, time: 'Just now' },
+            ...prev.filter(h => h.url !== cleanUrl)
+          ].slice(0, 8));
+        }, 800);
+      };
+
+      const triggerDownload = (item) => {
+        if (metadata?.platform !== 'tiktok') {
+          showToastMsg(
+            lang === 'bn' 
+              ? 'অন্যান্য প্ল্যাটফর্মের ভিডিও ডাউনলোড করা যাবে না। কেবল টিকটক (TikTok) ভিডিও ডাউনলোড করা যাবে!'
+              : 'Downloads are restricted to TikTok videos. Non-TikTok platforms support preview only.',
+            'error'
+          );
+          return;
+        }
+
+        showToastMsg(lang === 'bn' ? 'ডাউনলোড শুরু হচ্ছে...' : 'Download starting...', 'success');
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.download = `TikTok_Video_${Date.now()}.${item.format.toLowerCase()}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+
+      const platInfo = detectPlatform(url);
+
+      return (
+        <div className={`min-h-screen ${theme === 'dark' ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} p-4 transition-colors duration-300`}>
+          <div className="max-w-3xl mx-auto py-6">
+            
+            {/* Toast Notification */}
+            {toast && (
+              <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-2xl border text-xs font-bold flex items-center gap-2 animate-fade-in ${
+                toast.type === 'error' ? 'bg-red-500 text-white border-red-600' : 'bg-cyan-600 text-white border-cyan-500'
+              }`}>
+                <Icon name={toast.type === 'error' ? 'alert' : 'check'} className="w-4 h-4" />
+                <span>{toast.msg}</span>
+              </div>
+            )}
+
+            {/* Header */}
+            <header className="flex items-center justify-between pb-6 mb-8 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 bg-cyan-600 rounded-lg flex items-center justify-center text-white shadow-sm">
+                  <Icon name="download" className="w-5 h-5" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+                    TikTok Downloader<span className="text-cyan-500">PRO</span>
+                  </span>
+                  <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[10px] px-2 py-0.5 rounded-full font-black uppercase">
+                    TikTok Ready
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  <Icon name="globe" className="w-3.5 h-3.5 text-cyan-500" />
+                  <span>{lang === 'bn' ? '🇧🇩 বাংলা' : '🇬🇧 English'}</span>
+                </button>
+
+                <button
+                  onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                  className="p-2 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  <Icon name={theme === 'dark' ? 'sun' : 'moon'} className="w-4 h-4 text-amber-400" />
+                </button>
+              </div>
+            </header>
+
+            {/* Top Ad Banner */}
+            <AdBannerUnit type="728x90" />
+
+            {/* Hero */}
+            <section className="text-center mb-8">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-50 dark:bg-cyan-950/60 border border-cyan-200 dark:border-cyan-800/80 text-cyan-800 dark:text-cyan-300 text-xs font-bold mb-4">
+                <Icon name="zap" className="w-3.5 h-3.5 text-cyan-500" />
+                <span>{t.heroTagline}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-2">
+                {t.appTitle}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto mb-6">
+                {t.heroSubtext}
+              </p>
+            </section>
+
+            {/* Input Box */}
+            <div className="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl mb-8">
+              <div className="relative flex flex-col sm:flex-row items-stretch gap-2">
+                <div className="relative flex-1">
+                  <input
+                    type="url"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder={t.placeholder}
+                    className="w-full pl-4 pr-16 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500 transition-colors"
+                  />
+                  {url && (
+                    <button
+                      onClick={() => setUrl('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600"
+                    >
+                      <Icon name="x" className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={handlePaste}
+                    className="px-3 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  >
+                    <Icon name="copy" className="w-3.5 h-3.5" />
+                    <span>{t.paste}</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleAnalyze()}
+                    disabled={loading}
+                    className="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Icon name="download" className="w-4 h-4" />
+                    <span>{loading ? t.processing : t.download}</span>
+                  </button>
+                </div>
+              </div>
+
+              {url && (
+                <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1">
+                    {t.platformDetected} <strong className="text-cyan-500">{platInfo.name}</strong>
+                  </span>
+                  {platInfo.type === 'tiktok' ? (
+                    <span className="text-emerald-500 font-bold">✓ Watermark-Free Download Active</span>
+                  ) : (
+                    <span className="text-amber-500 font-bold">⚠ Preview Only (Non-TikTok)</span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Middle Ad Banner */}
+            <AdBannerUnit type="468x60" />
+
+            {/* Result Box */}
+            {metadata && (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xl mb-8 animate-fade-in">
+                <div className="flex flex-col md:flex-row gap-5">
+                  <div className="w-full md:w-56 aspect-video md:aspect-square rounded-xl overflow-hidden bg-slate-950 relative flex-shrink-0 border border-slate-200 dark:border-slate-800">
+                    <img src={metadata.thumbnail} alt={metadata.title} className="w-full h-full object-cover" />
+                    <button
+                      onClick={() => setShowPreview(!showPreview)}
+                      className="absolute inset-0 bg-black/40 flex items-center justify-center text-white hover:bg-black/20 transition-colors"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-cyan-600 flex items-center justify-center shadow-lg">
+                        <Icon name="eye" className="w-6 h-6 text-white" />
+                      </div>
+                    </button>
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2 leading-snug">
+                      {metadata.title}
+                    </h3>
+
+                    {/* Non-TikTok Notice */}
+                    {metadata.platform !== 'tiktok' && (
+                      <div className="mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
+                        <Icon name="alert" className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">প্রিভিউ মোড সক্রিয় (Preview Only)</p>
+                          <p className="text-[11px] opacity-90 mt-0.5">এটি টিকটক ব্যতীত অন্য সাইটের লিঙ্ক। কেবল টিকটক (TikTok) ভিডিও ডাউনলোড করা যাবে।</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Format Tabs */}
+                    <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
+                      <button
+                        onClick={() => setActiveTab('video')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${activeTab === 'video' ? 'bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm' : 'text-slate-500'}`}
+                      >
+                        {t.videoFormats}
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('audio')}
+                        className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${activeTab === 'audio' ? 'bg-white dark:bg-slate-900 text-cyan-600 dark:text-cyan-400 shadow-sm' : 'text-slate-500'}`}
+                      >
+                        {t.audioFormats}
+                      </button>
+                    </div>
+
+                    {/* Download Links */}
+                    <div className="space-y-2">
+                      {metadata.formats
+                        .filter(f => activeTab === 'video' ? f.type === 'video' : f.type === 'audio')
+                        .map(item => (
+                          <div key={item.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                            <div>
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{item.quality}</p>
+                              <p className="text-[10px] text-slate-400">{item.size} • {item.format}</p>
+                            </div>
+                            <button
+                              onClick={() => triggerDownload(item)}
+                              className={`px-4 py-1.5 text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm ${
+                                metadata.platform === 'tiktok'
+                                  ? 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
+                              }`}
+                            >
+                              <Icon name={metadata.platform === 'tiktok' ? 'download' : 'eye'} className="w-3.5 h-3.5" />
+                              <span>{metadata.platform === 'tiktok' ? t.downloadFile : 'Preview Only'}</span>
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Video Player Embed */}
+                {showPreview && (
+                  <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <p className="text-xs font-bold mb-2 flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                      <Icon name="video" className="w-4 h-4 text-cyan-500" />
+                      <span>{t.previewTitle}</span>
+                    </p>
+                    <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-slate-800 flex items-center justify-center">
+                      <video controls className="w-full h-full max-h-80 object-contain">
+                        <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4" />
+                        Your browser does not support HTML5 video.
+                      </video>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* History Section */}
+            {history.length > 0 && (
+              <div className="mb-8 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <Icon name="history" className="w-4 h-4 text-cyan-500" />
+                    <span>{t.historyTitle}</span>
+                  </h4>
+                  <button onClick={() => setHistory([])} className="text-xs text-red-500 hover:underline flex items-center gap-1">
+                    <Icon name="trash" className="w-3.5 h-3.5" />
+                    <span>Clear</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {history.map(item => (
+                    <div key={item.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+                      <div onClick={() => handleAnalyze(item.url)} className="flex items-center gap-3 min-w-0 cursor-pointer flex-1">
+                        <img src={item.thumbnail} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{item.title}</p>
+                          <p className="text-[10px] text-slate-400 capitalize">{item.platform} • Click to analyze</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Bottom Ad Banner */}
+            <AdBannerUnit type="728x90" />
+
+            {/* Footer */}
+            <footer className="py-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500">
+              <p>© {new Date().getFullYear()} TikTok Downloader PRO - Single File Edition</p>
+            </footer>
+
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

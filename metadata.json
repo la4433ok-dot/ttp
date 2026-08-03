@@ -1,0 +1,6 @@
+{
+  "name": "TikTok Video Downloader Pro",
+  "description": "Download watermark-free TikTok videos in Full HD MP4 and MP3 audio. Stream preview support for YouTube, Facebook, and Instagram links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
